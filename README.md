@@ -64,61 +64,6 @@ flowchart LR
 3. **`google_calendar_tools.py`** is the business logic. It parses dates, works out time ranges in the calendar's timezone, calls Google, and turns the raw events into simple results.
 4. **Google Calendar API** returns the events of the public calendar.
 
-### Request flow (one tool call)
-
-```mermaid
-sequenceDiagram
-    participant C as Claude
-    participant S as server.py
-    participant T as google_calendar_tools.py
-    participant G as Google Calendar API
-
-    C->>S: call findFreeSlots(date="2026-12-02", duration_minutes=60)
-    S->>S: asyncio.to_thread(...) → run on a worker thread
-    S->>T: find_free_slots("2026-12-02", 60, "09:00", "18:00")
-    T->>G: events.list(fields=timeZone)  (first call only, cached)
-    G-->>T: {"timeZone": "Asia/Dhaka"}
-    T->>T: window = 09:00–18:00 Asia/Dhaka
-    T->>G: events.list(timeMin, timeMax, singleEvents, orderBy=startTime)
-    G-->>T: events
-    T->>T: drop all-day / "Free" events → sort → find gaps ≥ 60 min
-    T-->>S: {"free_slots": ["09:00-11:00", "14:30-18:00"], ...}
-    S-->>C: JSON string
-```
-
-### Layers inside `google_calendar_tools.py`
-
-```mermaid
-flowchart TB
-    subgraph Public["Public functions (one per tool)"]
-        A1[get_events_by_date]
-        A2[get_events_in_range]
-        A3[search_events]
-        A4[get_next_event]
-        A5[find_free_slots]
-    end
-    subgraph Helpers["Helpers"]
-        H1["_parse<br/>ISO string → datetime"]
-        H2["_day_bounds<br/>midnight → midnight"]
-        H3["_describe<br/>event → 'title at start'"]
-        H4["_round_up<br/>next 15-min mark"]
-    end
-    subgraph Google["Google access"]
-        G1["_fetch_events<br/>events.list wrapper"]
-        G2["_calendar_tz<br/>calendar timezone (cached)"]
-        G3["_execute<br/>run request, safe errors"]
-        G4["_service<br/>API client (cached)"]
-        G5["_to_google_time<br/>datetime → '...Z'"]
-    end
-    Public --> Helpers
-    Public --> G1
-    Helpers --> G2
-    G1 --> G5
-    G1 --> G3
-    G2 --> G3
-    G3 --> G4
-```
-
 ### Design decisions
 
 | Decision | Why |
