@@ -1,0 +1,26 @@
+[project]
+name = "mcp-google-calender"
+version = "0.1.0"
+description = "MCP server that reads events from a public Google Calendar"
+readme = "README.md"
+authors = [
+    { name = "Shakil Ahmed" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "google-api-python-client>=2.202.0",
+    "mcp[cli]>=2.3.0",
+    "python-dotenv>=1.2.4",
+]
+
+[project.scripts]
+mcp-google-calender = "server:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+# src/ holds plain modules (no package folder); install them as top-level modules
+[tool.hatch.build.targets.wheel]
+sources = ["src"]
+only-include = ["src/server.py", "src/google_calendar_tools.py"]
